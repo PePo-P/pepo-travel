@@ -2490,9 +2490,10 @@
       const unvisitedSpots = state.spots.filter(s => !s.visited);
       const activeShop = state.shopping.filter(s => s.status === 'want').length;
 
-      // Footprint top 2 cards ONLY:
+      // Footprint top 2 cards ONLY (avoid double-counting wishlist cities that already have unvisited spots):
       document.getElementById('stat-visited').textContent = `${visitedCountries.size} 國 · ${visited.length} 城`;
-      const totalWantCount = wishlistCities.length + unvisitedSpots.length;
+      const wishlistCitiesWithoutSpots = wishlistCities.filter(d => !unvisitedSpots.some(s => s.destinationId === d.id));
+      const totalWantCount = unvisitedSpots.length + wishlistCitiesWithoutSpots.length;
       document.getElementById('stat-wishlist').textContent = `${totalWantCount} 個地方`;
 
       // Desktop nav counts
