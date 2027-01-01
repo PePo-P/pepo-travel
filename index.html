@@ -326,7 +326,7 @@
     /* MAP LAYOUT (inside 足跡 tab) */
     .map-grid {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) 380px;
+      grid-template-columns: 1fr;
       gap: 14px;
       align-items: start;
     }
@@ -1178,12 +1178,6 @@
           </div>
           <div id="travel-map"></div>
         </div>
-
-        <!-- City Inspector Side Panel -->
-        <aside class="detail-panel" id="map-inspector">
-          <div class="detail-head" id="inspector-head"></div>
-          <div class="detail-body" id="inspector-body"></div>
-        </aside>
       </div>
 
       <!-- Directly Below Map: All Cities List (方案 1 一頁過) -->
@@ -2423,8 +2417,19 @@
           iconSize: [24, 24],
           iconAnchor: [12, 12]
         });
+        const spotCount = state.spots.filter(s => s.destinationId === d.id).length;
         const marker = L.marker([Number(d.lat), Number(d.lng)], { icon }).addTo(markersLayer);
-        marker.on('click', () => selectDestination(d.id, false));
+        const subInfo = d.status === 'visited'
+          ? (d.visits && d.visits.length ? d.visits.join('、') : '已去過')
+          : (d.bestSeason ? '想去 · ' + d.bestSeason : '想去');
+        marker.bindPopup(`
+          <div style="font-size:13px;line-height:1.45;min-width:130px;">
+            <strong>${esc(d.city)}</strong> <span style="color:#7C756C;">${esc(d.country)}</span><br/>
+            <span style="color:#7C756C;">${esc(subInfo)}</span><br/>
+            <span style="font-size:12px;">📌 ${spotCount} 靈感 · 🛍️ ${wantCount} 想買</span>
+          </div>
+        `, { closeButton: false, offset: [0, -8] });
+        marker.on('click', () => { selectedDestId = d.id; });
       }
       renderMapCountries();
     }
@@ -2454,89 +2459,7 @@
     }
 
     function renderInspector() {
-      const head = document.getElementById('inspector-head');
-      const body = document.getElementById('inspector-body');
-      const d = state.destinations.find(x => x.id === selectedDestId) || state.destinations[0];
-
-      if (!d) {
-        head.innerHTML = `<div style="font-weight:700;font-size:16px;">未有旅遊紀錄</div><div style="font-size:13px;color:var(--muted);margin-top:4px;">按右上角「＋ 新增城市」加入第一個去過或想去嘅地方！</div>`;
-        body.innerHTML = `<div style="font-size:13px;color:var(--light);">加入城市後，點擊地圖大頭針即可喺呢度睇晒當地嘅靈感同購物清單。</div>`;
-        return;
-      }
-      selectedDestId = d.id;
-
-      const spots = state.spots.filter(s => s.destinationId === d.id);
-      const shops = state.shopping.filter(s => s.destinationId === d.id && s.status === 'want');
-      const isVis = d.status === 'visited';
-
-      head.innerHTML = `
-        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
-          <div>
-            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-              <span style="font-size:18px;font-weight:700;">${esc(d.city)}</span>
-              <span class="badge ${isVis ? 'badge-sage' : 'badge-terra'}">${isVis ? '已去過' : '想去'}</span>
-              ${isVis && d.revisit ? '<span class="badge badge-soft">想再去</span>' : ''}
-            </div>
-            <div style="font-size:13px;color:var(--muted);margin-top:3px;">
-              ${esc(d.country)} ${isVis && d.visits && d.visits.length ? '· ' + esc(d.visits.join('、')) : (d.bestSeason ? '· 目標：' + esc(d.bestSeason) : '')}
-            </div>
-          </div>
-          <button class="btn btn-sm btn-soft" onclick="openPlaceModal('${d.id}')">編輯</button>
-        </div>
-        ${d.note ? `<div class="item-note" style="margin-top:10px;">${esc(d.note)}</div>` : ''}
-      `;
-
-      const spotsHtml = spots.length ? spots.map(s => {
-        const img = s.imageId && imgCache[s.imageId];
-        return `
-          <div style="display:flex;gap:10px;align-items:center;padding:8px;border:1px solid var(--border);border-radius:12px;background:var(--bg);">
-            <div class="thumb-box thumb-box-sm" onclick="${img ? `openLightbox('${s.imageId}', '${escAttr(s.title)}')` : `openSpotModal('${s.id}')`}">
-              ${img ? `<img src="${img}" alt="" />` : '📌'}
-            </div>
-            <div style="min-width:0;flex:1;">
-              <div style="font-weight:600;font-size:13.5px;${s.visited ? 'text-decoration:line-through;opacity:0.6;' : ''}">${esc(s.title)}</div>
-              <div style="font-size:12px;color:var(--muted);">${s.source ? formatSourceLabel(s.source) + ' · ' : ''}${esc(s.locationDetail || s.city)}</div>
-            </div>
-          </div>
-        `;
-      }).join('') : `<div style="font-size:12.5px;color:var(--light);">仲未儲低呢度嘅靈感地方</div>`;
-
-      const shopsHtml = shops.length ? shops.map(sh => {
-        const img = sh.imageId && imgCache[sh.imageId];
-        const deal = calcDeal(sh);
-        return `
-          <div style="display:flex;gap:10px;align-items:center;padding:8px;border:1px solid var(--border);border-radius:12px;background:var(--bg);">
-            <div class="thumb-box thumb-box-sm" onclick="${img ? `openLightbox('${sh.imageId}', '${escAttr(sh.brand + ' ' + sh.productName)}')` : `openShopModal('${sh.id}')`}">
-              ${img ? `<img src="${img}" alt="" />` : '🛍️'}
-            </div>
-            <div style="min-width:0;flex:1;">
-              <div style="font-weight:600;font-size:13.5px;">${esc(sh.brand)} · ${esc(sh.productName)}</div>
-              <div style="font-size:12px;color:var(--muted);" class="tabular">
-                ${sh.hkPrice ? `香港價 HK$${Number(sh.hkPrice).toLocaleString()}` : '未入香港價'}
-                ${deal && deal.verdict === 'good' ? ` · <strong style="color:var(--good-ink)">慳 $${deal.diff}</strong>` : ''}
-              </div>
-            </div>
-          </div>
-        `;
-      }).join('') : `<div style="font-size:12.5px;color:var(--light);">呢個城市暫無待買項目</div>`;
-
-      body.innerHTML = `
-        <div>
-          <div class="section-hdr">
-            <span class="section-title">📌 當地靈感 (${spots.length})</span>
-            <button class="btn btn-sm btn-soft" onclick="openSpotModal(null, '${d.id}')">＋ 靈感</button>
-          </div>
-          <div style="display:flex;flex-direction:column;gap:7px;">${spotsHtml}</div>
-        </div>
-        <div>
-          <div class="section-hdr">
-            <span class="section-title">🛍️ 當地想買 (${shops.length})</span>
-            <button class="btn btn-sm btn-soft" onclick="openShopModal(null, '${d.id}')">＋ 想買</button>
-          </div>
-          <div style="display:flex;flex-direction:column;gap:7px;">${shopsHtml}</div>
-        </div>
-        ${!isVis ? `<button class="btn btn-sage btn-sm" onclick="convertToVisited('${d.id}')">✈️ 我去咗啦！轉成「已去過」</button>` : ''}
-      `;
+      // Side panel intentionally removed for full-width clean map
     }
 
     // =========================================================================
