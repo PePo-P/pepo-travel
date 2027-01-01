@@ -1018,7 +1018,7 @@
           <span class="sync-dot" id="sync-dot"></span>
           <span id="sync-label">本機模式</span>
         </div>
-        <button class="btn btn-primary btn-sm" onclick="openQuickAdd()" title="快速新增">＋ 新增</button>
+        <button id="quick-add-btn" class="btn btn-primary btn-sm" onclick="openQuickAdd()" title="新增">＋ 新增城市</button>
       </div>
     </div>
   </header>
@@ -1081,7 +1081,6 @@
       <div class="cities-section">
         <div class="block-heading">
           <span>✈️ 足跡與想去城市清單</span>
-          <button class="btn btn-sage btn-sm" onclick="openPlaceModal()">＋ 新增城市</button>
         </div>
         <div class="list-toolbar">
           <div class="pill-group">
@@ -1109,7 +1108,6 @@
             <button class="chip" data-srcfilter="Facebook" onclick="setSourceFilter('Facebook')">From FB</button>
             <button class="chip" data-srcfilter="other" onclick="setSourceFilter('other')">其他</button>
           </div>
-          <button class="btn btn-primary btn-sm" onclick="openSpotModal()">＋ 新增靈感</button>
         </div>
 
         <div class="list-toolbar" style="margin-top:-4px;">
@@ -1150,7 +1148,6 @@
         </div>
         <div class="pill-group">
           <span class="badge badge-soft" id="rate-info-badge">匯率載入中</span>
-          <button class="btn btn-primary btn-sm" onclick="openShopModal()">＋ 新增想買</button>
         </div>
       </div>
       <div id="shopping-grid" class="cards-grid"></div>
@@ -2334,8 +2331,8 @@
       const d = state.destinations.find(x => x.id === selectedDestId) || state.destinations[0];
 
       if (!d) {
-        head.innerHTML = `<div style="font-weight:700;font-size:16px;">未有旅遊紀錄</div><div style="font-size:13px;color:var(--muted);margin-top:4px;">按右上角「＋ 新增」加入第一個去過或想去嘅城市！</div>`;
-        body.innerHTML = `<button class="btn btn-sage" onclick="openPlaceModal()">＋ 新增第一個城市</button>`;
+        head.innerHTML = `<div style="font-weight:700;font-size:16px;">未有旅遊紀錄</div><div style="font-size:13px;color:var(--muted);margin-top:4px;">按右上角「＋ 新增城市」加入第一個去過或想去嘅地方！</div>`;
+        body.innerHTML = `<div style="font-size:13px;color:var(--light);">加入城市後，點擊地圖大頭針即可喺呢度睇晒當地嘅靈感同購物清單。</div>`;
         return;
       }
       selectedDestId = d.id;
@@ -2466,7 +2463,7 @@
 
       const el = document.getElementById('places-grid');
       if (!list.length) {
-        el.innerHTML = `<div class="empty-box" style="grid-column:1/-1;">暫時未有符合條件嘅城市紀錄。<br><br><button class="btn btn-sage" onclick="openPlaceModal()">＋ 新增城市</button></div>`;
+        el.innerHTML = `<div class="empty-box" style="grid-column:1/-1;">暫時未有符合條件嘅城市紀錄，可按右上角「＋ 新增城市」加入。</div>`;
         return;
       }
 
@@ -2579,7 +2576,7 @@
 
       const listEl = document.getElementById('spots-list');
       listEl.innerHTML = active.length ? active.map(renderSpotRow).join('') :
-        `<div class="empty-box">暫無符合條件嘅想去靈感。<br>見到 IG / Threads / FB 正地方可以直接 Cap 圖加入，仲會自動同步上足跡地圖！<br><br><button class="btn btn-primary" onclick="openSpotModal()">＋ 新增靈感</button></div>`;
+        `<div class="empty-box">暫無符合條件嘅想去靈感。<br>按右上角「＋ 新增靈感」，或者見到 IG / Threads / FB 正地方直接 Cap 圖比我加入！</div>`;
 
       const acc = document.getElementById('spots-done-acc');
       document.getElementById('spots-done-count').textContent = done.length;
@@ -2648,7 +2645,7 @@
 
       const grid = document.getElementById('shopping-grid');
       grid.innerHTML = active.length ? active.map(renderShopCard).join('') :
-        `<div class="empty-box" style="grid-column:1/-1;">暫時未有想買項目。<br>撳「＋ 新增想買」或者 Cap 圖比我幫你抽牌子同香港價！<br><br><button class="btn btn-primary" onclick="openShopModal()">＋ 新增想買</button></div>`;
+        `<div class="empty-box" style="grid-column:1/-1;">暫時未有想買項目。<br>按右上角「＋ 新增想買」，或者直接 Cap 圖比我幫你抽牌子同香港價！</div>`;
 
       const acc = document.getElementById('shop-done-acc');
       document.getElementById('shop-done-count').textContent = done.length;
@@ -2762,6 +2759,10 @@
       currentTab = tab;
       document.querySelectorAll('.view-panel').forEach(p => p.classList.toggle('active', p.id === 'view-' + tab));
       document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      const addBtn = document.getElementById('quick-add-btn');
+      if (addBtn) {
+        addBtn.textContent = tab === 'spots' ? '＋ 新增靈感' : (tab === 'shopping' ? '＋ 新增想買' : '＋ 新增城市');
+      }
       if (tab === 'footprint' && map) setTimeout(() => map.invalidateSize(), 120);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
