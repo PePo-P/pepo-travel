@@ -1942,6 +1942,9 @@
       if (!Array.isArray(s.shopping)) s.shopping = [];
       if (!Array.isArray(s.customCategories)) s.customCategories = [];
       // Non-destructive field normalization
+      s.destinations.forEach(d => {
+        if (d.note === '由靈感收藏自動同步加入地圖') d.note = '';
+      });
       s.spots.forEach(sp => {
         if (sp.locationDetail === undefined) sp.locationDetail = '';
         if (sp.source === undefined) sp.source = '';
@@ -2522,18 +2525,16 @@
         const isVis = d.status === 'visited';
         const spotCnt = state.spots.filter(s => s.destinationId === d.id).length;
         const shopCnt = state.shopping.filter(s => s.destinationId === d.id && s.status === 'want').length;
-        const prioLabel = d.priority === 'high' ? '🔥 必去' : (d.priority === 'low' ? '🌿 遲啲去' : '✨ 有興趣');
+        const subLine = isVis
+          ? (d.visits && d.visits.length ? `📅 ${esc(d.visits.join(' · '))}` : '')
+          : (d.bestSeason ? `季節：${esc(d.bestSeason)}` : '');
 
         return `
           <article class="card">
             <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
               <div>
                 <div class="item-title">${esc(d.city)} <span style="font-weight:500;color:var(--muted);font-size:13.5px;">${esc(d.country)}</span></div>
-                <div class="item-sub">
-                  ${isVis
-                    ? (d.visits && d.visits.length ? `📅 ${esc(d.visits.join(' · '))}` : '📅 未填年份')
-                    : `${prioLabel}${d.bestSeason ? ' · 季節：' + esc(d.bestSeason) : ''}`}
-                </div>
+                ${subLine ? `<div class="item-sub">${subLine}</div>` : ''}
               </div>
               <span class="badge ${isVis ? 'badge-sage' : 'badge-terra'}">${isVis ? '已去過' : '想去'}</span>
             </div>
@@ -3344,9 +3345,9 @@
           status: 'wishlist',
           visits: [],
           revisit: false,
-          priority: 'high',
+          priority: '',
           bestSeason: document.getElementById('s-season').value.trim(),
-          note: '由靈感收藏自動同步加入地圖',
+          note: '',
           createdAt: now,
           updatedAt: now
         };
