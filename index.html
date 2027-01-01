@@ -1420,13 +1420,13 @@
       </div>
       <div class="form-grid">
         <div class="field">
-          <label>產品相 / Cap 圖（去到舖頭直接打開睇樣認貨）</label>
           <div class="photo-drop">
             <div class="photo-preview" id="shop-img-preview">🛍️</div>
             <div style="flex:1;display:flex;flex-direction:column;gap:6px;">
               <input type="file" id="shop-img-file" accept="image/*" onchange="handleImageUpload(event, 'shop')" style="font-size:13px;" />
-              <div style="display:flex;gap:8px;align-items:center;">
-                <span style="font-size:12px;color:var(--muted);" id="shop-img-status">未揀相（選填）</span>
+              <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                <span style="font-size:12px;color:var(--muted);" id="shop-img-status"></span>
+                <button type="button" class="btn btn-sm btn-soft" id="shop-ocr-btn" style="display:none;" onclick="triggerManualOCR('shop')">✨ 重新辨識</button>
                 <button type="button" class="btn btn-sm btn-soft" onclick="clearModalImage('shop')">移除圖片</button>
               </div>
             </div>
@@ -1440,18 +1440,19 @@
           </div>
           <div class="field">
             <label>產品名稱 *</label>
-            <input type="text" id="sh-name" placeholder="例如：Tanker 斜揹袋 (S)" />
+            <input type="text" id="sh-name" />
           </div>
         </div>
 
         <div class="form-row-2">
           <div class="field">
             <label>香港參考價 (HK$)</label>
-            <input type="number" step="any" id="sh-hk" placeholder="例如：2180" />
+            <input type="number" step="any" id="sh-hk" />
           </div>
           <div class="field">
             <label>目標購買地區</label>
-            <select id="sh-dest" onchange="autoPickShopCurrency()"></select>
+            <input type="text" id="sh-dest" list="shop-dest-list" oninput="autoPickShopCurrency()" />
+            <datalist id="shop-dest-list"></datalist>
           </div>
         </div>
 
@@ -1461,14 +1462,14 @@
             <select id="sh-curr"></select>
           </div>
           <div class="field">
-            <label>當地預計價（選填，可現場先入）</label>
-            <input type="number" step="any" id="sh-local" placeholder="例如：33000" />
+            <label>當地預計價</label>
+            <input type="number" step="any" id="sh-local" />
           </div>
         </div>
 
         <div class="field">
-          <label>備註（顏色/尺碼/建議舖頭/退稅貼士）</label>
-          <textarea id="sh-note" placeholder="例如：黑色 M 碼、表參道旗艦店、滿 ¥5,500 免稅…"></textarea>
+          <label>備註</label>
+          <textarea id="sh-note"></textarea>
         </div>
 
         <div class="action-row" style="justify-content:flex-end;margin-top:4px;">
@@ -1533,6 +1534,22 @@
           </div>
           <div id="rates-summary" style="font-size:12.5px;color:var(--muted);line-height:1.7;"></div>
         </div>
+
+        <div style="background:var(--bg);border:1px solid var(--border);border-radius:14px;padding:13px;">
+          <div style="font-weight:700;font-size:14px;margin-bottom:4px;">✨ 圖片自動辨識設定（選填）</div>
+          <div style="font-size:12.5px;color:var(--muted);margin-bottom:8px;">
+            預設免設定自動使用免費瀏覽器 OCR 辨識圖片文字與價錢；如填入免費 Gemini API Key（只存本機），可大幅提升實體產品相及日/韓文截圖辨識準確度。
+          </div>
+          <div class="action-row" style="width:100%;">
+            <input type="text" id="cfg-gemini" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="AIza...（選填）" style="flex:1;min-width:160px;background:var(--card);border:1px solid var(--border-strong);border-radius:8px;padding:6px 10px;font-size:13.5px;min-height:36px;" />
+            <button class="btn btn-sm btn-sage" onclick="saveGeminiKey()">儲存 Key</button>
+          </div>
+        </div>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 2px;">
+          <span style="font-size:12px;color:var(--muted);">PePo Travel · 電話 App 快取更新</span>
+          <button class="btn btn-sm" onclick="forceAppReload()">🔄 強制刷新最新版本</button>
+        </div>
       </div>
     </div>
   </div>
@@ -1552,6 +1569,7 @@
     // =========================================================================
     const STATE_KEY = 'pepoTravel_state_v1';
     const SYNC_KEY = 'pepoTravel_syncConfig_v1';
+    const GEMINI_KEY = 'pepoTravel_geminiKey_v1';
     const GEO_CACHE_KEY = 'pepoTravel_worldGeo_v1';
     const GIST_DB_FILE = 'pepo-travel-db.json';
     const GIST_IMG_FILE = 'pepo-travel-images.json';
@@ -2692,8 +2710,11 @@
 
       const filtered = state.shopping.filter(s => {
         if (cityId !== 'all') {
-          if (cityId === 'general' && s.destinationId) return false;
-          if (cityId !== 'general' && s.destinationId !== cityId) return false;
+          if (cityId === 'general') {
+            if (s.destinationId || (s.city && s.city !== '不限地區')) return false;
+          } else if (cityId.startsWith('custom:')) {
+            if (s.city !== cityId.slice(7)) return false;
+          } else if (s.destinationId !== cityId) return false;
         }
         if (q && !(s.brand + s.productName + (s.city || '') + (s.note || '')).toLowerCase().includes(q)) return false;
         return true;
@@ -2968,7 +2989,7 @@
       showToast('已刪除城市');
     }
 
-    // --- Image Upload ---
+    // --- Image Upload + Auto OCR Prefill ---
     async function handleImageUpload(e, kind) {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
@@ -2978,7 +2999,12 @@
         modalTempImg[kind] = dataUrl;
         const kb = Math.round((dataUrl.length * 0.75) / 1024);
         document.getElementById(kind + '-img-preview').innerHTML = `<img src="${dataUrl}" alt="" />`;
-        document.getElementById(kind + '-img-status').textContent = `已壓縮 (${kb} KB)`;
+        document.getElementById(kind + '-img-status').textContent = `已載入 (${kb} KB)`;
+        if (kind === 'shop') {
+          const ocrBtn = document.getElementById('shop-ocr-btn');
+          if (ocrBtn) ocrBtn.style.display = 'inline-flex';
+          await runShopOCR(dataUrl);
+        }
       } catch {
         document.getElementById(kind + '-img-status').textContent = '圖片讀取失敗';
       }
@@ -2988,14 +3014,206 @@
       modalTempImg[kind] = '';
       document.getElementById(kind + '-img-file').value = '';
       document.getElementById(kind + '-img-preview').innerHTML = kind === 'spot' ? '📌' : '🛍️';
-      document.getElementById(kind + '-img-status').textContent = '已移除圖片';
+      document.getElementById(kind + '-img-status').textContent = '';
+      if (kind === 'shop') {
+        const ocrBtn = document.getElementById('shop-ocr-btn');
+        if (ocrBtn) ocrBtn.style.display = 'none';
+      }
     }
 
-    function fillDestSelect(selectId, selectedVal) {
-      const el = document.getElementById(selectId);
-      el.innerHTML = `<option value="">不限地區</option>` +
-        state.destinations.map(d => `<option value="${d.id}">${esc(d.city)} (${esc(d.country)})</option>`).join('');
-      el.value = selectedVal || '';
+    async function triggerManualOCR(kind) {
+      if (kind !== 'shop') return;
+      let src = modalTempImg.shop;
+      if (!src && editingShopId) {
+        const prev = state.shopping.find(x => x.id === editingShopId);
+        if (prev && prev.imageId && imgCache[prev.imageId]) src = imgCache[prev.imageId];
+      }
+      if (!src) { showToast('請先揀相'); return; }
+      await runShopOCR(src);
+    }
+
+    let tesseractLoadingPromise = null;
+    function ensureTesseract() {
+      if (window.Tesseract) return Promise.resolve(window.Tesseract);
+      if (tesseractLoadingPromise) return tesseractLoadingPromise;
+      tesseractLoadingPromise = new Promise((resolve, reject) => {
+        const sc = document.createElement('script');
+        sc.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+        sc.onload = () => resolve(window.Tesseract);
+        sc.onerror = () => reject(new Error('無法載入 OCR 引擎'));
+        document.head.appendChild(sc);
+      });
+      return tesseractLoadingPromise;
+    }
+
+    const KNOWN_BRANDS = [
+      'PORTER','Snow Peak','Aesop','Tamburins','Le Labo','Diptyque','MUJI','Uniqlo','GU',
+      'Montbell',"Arc'teryx",'Arcteryx','Nike','Adidas','New Balance','Salomon','Hoka','On',
+      'Dyson','Sony','Fujifilm','Shiseido','SK-II','Shu Uemura',"Kiehl's",'Jo Malone',
+      'Chanel','Dior','Louis Vuitton','Hermes','Celine','Loewe','Bottega Veneta','Prada','Gucci',
+      'Gentle Monster','Mardi Mercredi','Matin Kim','Stand Oil','Human Made','Beams','Patagonia',
+      'The North Face','Stanley','Lululemon','Rimowa','Blue Bottle','Laderach','Royce','LeTAO',
+      'Olive Young','Torriden','Round Lab','Beauty of Joseon','Laneige','Innisfree','Sulwhasoo',
+      'Kose','Kanebo','Cure','Santen','Rohto','DHC','Fancl','Hada Labo','Biore','Anessa',
+      'Clé de Peau','Cle de Peau','Decorte','Albion','Three','RMK','Suqqu','Canmake','Cezanne'
+    ];
+
+    function parseOcrTextForShop(rawText) {
+      const text = (rawText || '').replace(/\r/g, '\n');
+      const lines = text.split('\n').map(l => l.trim()).filter(l => l.length >= 2);
+      const res = { brand: '', productName: '', hkPrice: '', currency: '', localPrice: '', note: '' };
+
+      // 1. Detect HK$ price
+      const hkM = text.match(/(?:HK\$|HKD)\s*([\d,]+(?:\.\d{1,2})?)/i);
+      if (hkM) res.hkPrice = parseFloat(hkM[1].replace(/,/g, ''));
+
+      // 2. Detect foreign currency & local price
+      const currPatterns = [
+        { code: 'JPY', re: /(?:¥|￥|JPY)\s*([\d,]{3,})|([\d,]{3,})\s*(?:円|日元|日圓)/i },
+        { code: 'KRW', re: /(?:₩|KRW)\s*([\d,]{3,})|([\d,]{4,})\s*(?:원|韓圜|韓元)/i },
+        { code: 'TWD', re: /(?:NT\$|NTD|TWD)\s*([\d,]+(?:\.\d{1,2})?)/i },
+        { code: 'EUR', re: /(?:€|EUR)\s*([\d,]+(?:\.\d{1,2})?)|([\d,]+(?:\.\d{1,2})?)\s*€/i },
+        { code: 'GBP', re: /(?:£|GBP)\s*([\d,]+(?:\.\d{1,2})?)/i },
+        { code: 'USD', re: /(?:US\$|USD)\s*([\d,]+(?:\.\d{1,2})?)/i },
+        { code: 'THB', re: /(?:฿|THB)\s*([\d,]+(?:\.\d{1,2})?)/i },
+        { code: 'CHF', re: /(?:CHF)\s*([\d,]+(?:\.\d{1,2})?)/i }
+      ];
+      for (const cp of currPatterns) {
+        const m = text.match(cp.re);
+        if (m) {
+          const numStr = (m[1] || m[2] || '').replace(/,/g, '');
+          const n = parseFloat(numStr);
+          if (Number.isFinite(n) && n > 0) {
+            res.currency = cp.code;
+            res.localPrice = n;
+            break;
+          }
+        }
+      }
+
+      // 3. Detect known brand
+      for (const b of KNOWN_BRANDS) {
+        const escaped = b.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        if (new RegExp('(?:^|\\b|\\s)' + escaped + '(?:$|\\b|\\s)', 'i').test(text)) {
+          res.brand = b;
+          break;
+        }
+      }
+
+      // 4. Filter out price-only / noisy lines to infer Brand & Product Name
+      const cleanLines = lines.filter(l => {
+        if (/^[\d\s,.$¥￥₩€£%:/\-+]+$/.test(l)) return false;
+        if (l.length < 2) return false;
+        return true;
+      });
+
+      if (!res.brand && cleanLines.length > 0) {
+        const brandCand = cleanLines.find(l => l.length <= 24 && /^[A-Za-z0-9&'.\-\s]+$/.test(l));
+        if (brandCand) res.brand = brandCand;
+      }
+
+      const nameCand = cleanLines.find(l => l !== res.brand && l.length >= 3 && l.length <= 60) || cleanLines[0] || '';
+      res.productName = nameCand;
+
+      const extra = cleanLines.filter(l => l !== res.brand && l !== res.productName).slice(0, 4).join(' / ');
+      res.note = extra;
+      return res;
+    }
+
+    function applyShopOcrResult(parsed) {
+      let filled = 0;
+      const setIfEmpty = (id, val) => {
+        if (val === '' || val === null || val === undefined) return;
+        const el = document.getElementById(id);
+        if (el && !String(el.value || '').trim()) {
+          el.value = val;
+          filled++;
+        }
+      };
+      setIfEmpty('sh-brand', parsed.brand);
+      setIfEmpty('sh-name', parsed.productName);
+      setIfEmpty('sh-hk', parsed.hkPrice);
+      setIfEmpty('sh-dest', parsed.region);
+      if (parsed.currency && CURRENCIES.some(c => c.code === parsed.currency)) {
+        document.getElementById('sh-curr').value = parsed.currency;
+      } else if (parsed.region) {
+        autoPickShopCurrency();
+      }
+      setIfEmpty('sh-local', parsed.localPrice);
+      setIfEmpty('sh-note', parsed.note);
+      return filled;
+    }
+
+    async function runShopOCR(dataUrl) {
+      const statusEl = document.getElementById('shop-img-status');
+      const gemKey = cleanSecret(localStorage.getItem(GEMINI_KEY) || '');
+
+      if (gemKey) {
+        statusEl.textContent = '✨ AI 辨識圖片中…';
+        try {
+          const b64 = dataUrl.split(',')[1];
+          const prompt = 'Extract shopping product info from this image and reply with ONLY valid JSON (no markdown fences): {"brand":"","productName":"","hkPrice":null,"localPrice":null,"currency":"","region":"","note":""}. Use Traditional Chinese (Hong Kong) for productName/region/note where appropriate. currency must be a 3-letter ISO code like JPY, KRW, EUR, GBP, TWD, USD, THB, CHF, or empty string. Leave unknown fields empty/null.';
+          const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(gemKey), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{
+                parts: [
+                  { text: prompt },
+                  { inline_data: { mime_type: 'image/jpeg', data: b64 } }
+                ]
+              }]
+            })
+          });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          const jsonMatch = raw.match(/\{[\s\S]*\}/);
+          if (jsonMatch) {
+            const parsed = JSON.parse(jsonMatch[0]);
+            const cnt = applyShopOcrResult(parsed);
+            statusEl.textContent = cnt > 0 ? `✨ AI 已預填 ${cnt} 項` : '✨ AI 辨識完成';
+            if (cnt > 0) showToast('已自動辨識圖片並預填資料，可自由修改！');
+            return;
+          }
+        } catch (err) {
+          statusEl.textContent = 'AI 辨識失敗，改用本機 OCR…';
+        }
+      }
+
+      // Free Zero-Setup Browser OCR via Tesseract.js
+      statusEl.textContent = '🔍 載入免費 OCR 辨識中…';
+      try {
+        const T = await ensureTesseract();
+        const result = await T.recognize(dataUrl, 'eng+chi_tra', {
+          logger: (m) => {
+            if (m.status === 'recognizing text' && typeof m.progress === 'number') {
+              statusEl.textContent = `🔍 OCR 辨識中 ${Math.round(m.progress * 100)}%…`;
+            }
+          }
+        });
+        const text = (result && result.data && result.data.text) ? result.data.text.trim() : '';
+        if (!text) {
+          statusEl.textContent = '未偵測到清晰文字';
+          return;
+        }
+        const parsed = parseOcrTextForShop(text);
+        const cnt = applyShopOcrResult(parsed);
+        statusEl.textContent = cnt > 0 ? `🔍 OCR 已預填 ${cnt} 項` : '🔍 OCR 完成（無新欄位可填）';
+        if (cnt > 0) showToast('已自動 OCR 預填資料，請檢查微調！');
+      } catch (e) {
+        statusEl.textContent = '離線或未能執行 OCR';
+      }
+    }
+
+    function populateShopDestList() {
+      const el = document.getElementById('shop-dest-list');
+      if (!el) return;
+      const defaults = ['日本','東京','大阪','京都','北海道','福岡','韓國','首爾','台灣','台北','泰國','曼谷','英國','倫敦','法國','巴黎','意大利','瑞士','歐洲','澳洲','美國','新加坡','機場免稅店'];
+      const userCities = state.destinations.map(d => d.city);
+      const userCountries = state.destinations.map(d => d.country).filter(Boolean);
+      const all = [...new Set([...userCities, ...userCountries, ...defaults])];
+      el.innerHTML = all.map(x => `<option value="${escAttr(x)}"></option>`).join('');
     }
 
     // --- Spot Modal (Auto-links or Auto-creates Wishlist Destination!) ---
@@ -3160,31 +3378,66 @@
     }
 
     // --- Shopping Modal ---
-    function autoPickShopCurrency() {
-      const destId = document.getElementById('sh-dest').value;
-      const d = state.destinations.find(x => x.id === destId);
-      if (d && d.countryCode && COUNTRY_CURRENCY[d.countryCode]) {
-        document.getElementById('sh-curr').value = COUNTRY_CURRENCY[d.countryCode];
+    function inferCurrencyFromText(txt) {
+      const v = (txt || '').trim();
+      if (!v) return '';
+      const matchedDest = state.destinations.find(d => d.city === v || d.country === v || v.includes(d.city));
+      if (matchedDest && matchedDest.countryCode && COUNTRY_CURRENCY[matchedDest.countryCode]) {
+        return COUNTRY_CURRENCY[matchedDest.countryCode];
       }
+      const preset = findPreset(v);
+      if (preset && preset.code && COUNTRY_CURRENCY[preset.code]) {
+        return COUNTRY_CURRENCY[preset.code];
+      }
+      const rules = [
+        { re: /日本|東京|大阪|京都|北海道|札幌|福岡|沖繩|名古屋|神戶|輕井澤|japan|tokyo|osaka/i, code: 'JPY' },
+        { re: /韓國|首爾|釜山|濟州|korea|seoul/i, code: 'KRW' },
+        { re: /台灣|台北|台中|台南|高雄|taiwan|taipei/i, code: 'TWD' },
+        { re: /泰國|曼谷|清邁|布吉|thailand|bangkok/i, code: 'THB' },
+        { re: /瑞士|蘇黎世|策馬特|少女峰|swiss|zurich/i, code: 'CHF' },
+        { re: /英國|倫敦|愛丁堡|uk|london/i, code: 'GBP' },
+        { re: /美國|紐約|洛杉磯|三藩市|夏威夷|usa|america/i, code: 'USD' },
+        { re: /澳洲|墨爾本|悉尼|australia|melbourne|sydney/i, code: 'AUD' },
+        { re: /加拿大|溫哥華|多倫多|班夫|canada/i, code: 'CAD' },
+        { re: /紐西蘭|皇后鎮|奧克蘭|zealand/i, code: 'NZD' },
+        { re: /新加坡|singapore/i, code: 'SGD' },
+        { re: /澳門|macau/i, code: 'MOP' },
+        { re: /中國|內地|上海|北京|深圳|成都|重慶|china/i, code: 'CNY' },
+        { re: /歐洲|法國|巴黎|意大利|羅馬|米蘭|德國|西班牙|荷蘭|奧地利|葡萄牙|希臘|芬蘭|冰島|europe|paris|italy/i, code: 'EUR' }
+      ];
+      for (const r of rules) {
+        if (r.re.test(v)) return r.code;
+      }
+      return '';
+    }
+
+    function autoPickShopCurrency() {
+      const val = document.getElementById('sh-dest').value;
+      const code = inferCurrencyFromText(val);
+      if (code) document.getElementById('sh-curr').value = code;
     }
 
     function openShopModal(id = null, defaultDestId = '') {
       editingShopId = id;
       modalTempImg.shop = null;
       const sh = id ? state.shopping.find(x => x.id === id) : null;
+      const defDest = defaultDestId ? state.destinations.find(d => d.id === defaultDestId) : null;
+      populateShopDestList();
       document.getElementById('shop-modal-title').textContent = sh ? '編輯想買項目' : '新增想買項目';
-      fillDestSelect('sh-dest', sh ? sh.destinationId : defaultDestId);
+      document.getElementById('sh-dest').value = sh ? (sh.city && sh.city !== '不限地區' ? sh.city : '') : (defDest ? defDest.city : '');
       document.getElementById('sh-brand').value = sh ? (sh.brand || '') : '';
       document.getElementById('sh-name').value = sh ? (sh.productName || '') : '';
       document.getElementById('sh-hk').value = sh && sh.hkPrice ? sh.hkPrice : '';
       document.getElementById('sh-curr').value = sh ? (sh.currency || 'JPY') : 'JPY';
-      if (!sh && defaultDestId) autoPickShopCurrency();
+      if (!sh && defDest) autoPickShopCurrency();
       document.getElementById('sh-local').value = sh && sh.localPrice ? sh.localPrice : '';
       document.getElementById('sh-note').value = sh ? (sh.note || '') : '';
       document.getElementById('shop-img-file').value = '';
       const existingImg = sh && sh.imageId && imgCache[sh.imageId];
       document.getElementById('shop-img-preview').innerHTML = existingImg ? `<img src="${existingImg}" alt="" />` : '🛍️';
-      document.getElementById('shop-img-status').textContent = existingImg ? '已有產品相（可揀新相覆蓋）' : '未揀相（選填）';
+      document.getElementById('shop-img-status').textContent = '';
+      const ocrBtn = document.getElementById('shop-ocr-btn');
+      if (ocrBtn) ocrBtn.style.display = existingImg ? 'inline-flex' : 'none';
       openModal('modal-shop');
     }
 
@@ -3192,8 +3445,8 @@
       const brand = document.getElementById('sh-brand').value.trim();
       const productName = document.getElementById('sh-name').value.trim();
       if (!productName) { showToast('請輸入產品名稱'); return; }
-      const destId = document.getElementById('sh-dest').value;
-      const dest = state.destinations.find(d => d.id === destId);
+      const rawDest = document.getElementById('sh-dest').value.trim();
+      const dest = rawDest ? state.destinations.find(d => d.city.toLowerCase() === rawDest.toLowerCase()) : null;
       const now = new Date().toISOString();
 
       let imageId = '';
@@ -3214,8 +3467,8 @@
       const locVal = parseFloat(document.getElementById('sh-local').value);
 
       const payload = {
-        destinationId: destId,
-        city: dest ? dest.city : '不限地區',
+        destinationId: dest ? dest.id : '',
+        city: dest ? dest.city : (rawDest || '不限地區'),
         country: dest ? dest.country : '',
         brand,
         productName,
@@ -3278,8 +3531,24 @@
       const cfg = getSyncConfig();
       document.getElementById('cfg-token').value = cfg.token || '';
       document.getElementById('cfg-gist').value = cfg.gistId || '';
+      document.getElementById('cfg-gemini').value = localStorage.getItem(GEMINI_KEY) || '';
       updateRateBadge();
       openModal('modal-settings');
+    }
+
+    function saveGeminiKey() {
+      const k = cleanSecret(document.getElementById('cfg-gemini').value);
+      if (k) {
+        localStorage.setItem(GEMINI_KEY, k);
+        showToast('已儲存 Gemini 圖片辨識 Key（只存本機）');
+      } else {
+        localStorage.removeItem(GEMINI_KEY);
+        showToast('已清除 Key，將改用免費本機 OCR');
+      }
+    }
+
+    function forceAppReload() {
+      location.replace(location.pathname + '?r=' + Date.now());
     }
 
     function downloadTextFile(filename, content, mime = 'text/plain;charset=utf-8') {
