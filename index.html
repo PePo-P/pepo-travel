@@ -1043,12 +1043,10 @@
         <div class="stat-card">
           <div class="stat-label"><span class="dot-sm" style="background:var(--sage)"></span>已點亮國家 / 城市</div>
           <div class="stat-val tabular" id="stat-visited">0 國 · 0 城</div>
-          <div class="stat-sub" id="stat-visited-sub">地圖綠色標記</div>
         </div>
         <div class="stat-card">
-          <div class="stat-label"><span class="dot-sm" style="background:var(--terra)"></span>想去（包埋 IG / Threads 地方）</div>
+          <div class="stat-label"><span class="dot-sm" style="background:var(--terra)"></span>想去</div>
           <div class="stat-val tabular" id="stat-wishlist">0 個地方</div>
-          <div class="stat-sub" id="stat-wishlist-sub">0 城市 · 0 靈感待去</div>
         </div>
       </div>
 
@@ -2442,14 +2440,9 @@
       const activeShop = state.shopping.filter(s => s.status === 'want').length;
 
       // Footprint top 2 cards ONLY:
-      // 1) 已點亮國家 / 城市
       document.getElementById('stat-visited').textContent = `${visitedCountries.size} 國 · ${visited.length} 城`;
-      document.getElementById('stat-visited-sub').textContent = visited.length ? visited.slice(0, 4).map(d => d.city).join('、') + (visited.length > 4 ? '…' : '') : '地圖綠色標記';
-
-      // 2) 想去（統一包埋想去城市 + 未去嘅 IG / Threads / 自己加入靈感地方）
       const totalWantCount = wishlistCities.length + unvisitedSpots.length;
       document.getElementById('stat-wishlist').textContent = `${totalWantCount} 個地方`;
-      document.getElementById('stat-wishlist-sub').textContent = `包含 ${wishlistCities.length} 個想去城市 ＋ ${unvisitedSpots.length} 個未去靈感`;
 
       // Desktop nav counts
       document.getElementById('cnt-footprint').textContent = state.destinations.length;
