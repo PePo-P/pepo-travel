@@ -839,7 +839,7 @@
     }
 
     .form-grid { display: flex; flex-direction: column; gap: 12px; }
-    .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; }
     .field label {
       display: block;
       font-size: 12.5px;
@@ -1324,13 +1324,12 @@
       </div>
       <div class="form-grid">
         <div class="field">
-          <label>附圖 / Cap 圖（電話直接揀相，自動壓縮同步）</label>
           <div class="photo-drop">
             <div class="photo-preview" id="spot-img-preview">📌</div>
             <div style="flex:1;display:flex;flex-direction:column;gap:6px;">
               <input type="file" id="spot-img-file" accept="image/*" onchange="handleImageUpload(event, 'spot')" style="font-size:13px;" />
               <div style="display:flex;gap:8px;align-items:center;">
-                <span style="font-size:12px;color:var(--muted);" id="spot-img-status">未揀相（選填）</span>
+                <span style="font-size:12px;color:var(--muted);" id="spot-img-status"></span>
                 <button type="button" class="btn btn-sm btn-soft" onclick="clearModalImage('spot')">移除圖片</button>
               </div>
             </div>
@@ -1339,29 +1338,30 @@
 
         <div class="field">
           <label>地點 / 店舖 / 景點名稱 *</label>
-          <input type="text" id="s-title" placeholder="例如：Onibus Coffee 中目黑店" />
+          <input type="text" id="s-title" />
         </div>
 
         <div class="form-row-2">
           <div class="field">
-            <label>所在城市 *（可輸入新城市，自動上足跡地圖）</label>
-            <input type="text" id="s-city-input" list="city-presets" placeholder="例如：東京、京都、輕井澤…" oninput="handleSpotCityInput(this.value)" />
+            <label>所在城市 *</label>
+            <input type="text" id="s-city-input" list="city-presets" oninput="handleSpotCityInput(this.value)" />
           </div>
           <div class="field">
             <label>國家 / 地區</label>
-            <input type="text" id="s-country-input" placeholder="例如：日本" />
+            <input type="text" id="s-country-input" />
           </div>
         </div>
 
         <div class="field">
-          <label>具體位置 / 區份（選填，會顯示喺地點標籤）</label>
-          <input type="text" id="s-loc-detail" placeholder="例如：中目黑站行 3 分鐘 / 聖水洞 / 小樽運河" />
+          <label>具體位置 / 區份</label>
+          <input type="text" id="s-loc-detail" />
         </div>
 
         <div class="form-row-2">
           <div class="field">
-            <label>來源 *</label>
+            <label>來源</label>
             <select id="s-source" onchange="toggleCustomSource()">
+              <option value="">不填</option>
               <option value="自己加入">✍️ 自己加入</option>
               <option value="IG">From IG (Instagram)</option>
               <option value="Threads">From Threads</option>
@@ -1384,23 +1384,23 @@
 
         <div class="field" id="s-source-custom-wrap" style="display:none;">
           <label>自訂來源名稱</label>
-          <input type="text" id="s-source-custom" placeholder="例如：小紅書、雜誌、Google Maps…" />
+          <input type="text" id="s-source-custom" />
         </div>
 
         <div class="form-row-2">
           <div class="field">
-            <label>適合季節 / 時段（選填）</label>
-            <input type="text" id="s-season" placeholder="例如：早上、紅葉季" />
+            <label>適合季節 / 時段</label>
+            <input type="text" id="s-season" />
           </div>
           <div class="field">
-            <label>原帖 / 地圖連結（選填）</label>
+            <label>原帖 / 地圖連結</label>
             <input type="url" id="s-url" placeholder="https://..." />
           </div>
         </div>
 
         <div class="field">
-          <label>重點筆記（必試、預約貼士、Cap圖重點）</label>
-          <textarea id="s-note" placeholder="寫低重點或者 Cap 圖內容摘要…"></textarea>
+          <label>重點筆記</label>
+          <textarea id="s-note"></textarea>
         </div>
 
         <div class="action-row" style="justify-content:flex-end;margin-top:4px;">
@@ -1908,7 +1908,7 @@
       // Non-destructive field normalization
       s.spots.forEach(sp => {
         if (sp.locationDetail === undefined) sp.locationDetail = '';
-        if (!sp.source) sp.source = '自己加入';
+        if (sp.source === undefined) sp.source = '';
       });
       if (!s.rates || !s.rates.toHKD) {
         s.rates = { updatedAt: 0, base: 'HKD', toHKD: { ...DEFAULT_RATES } };
@@ -2444,7 +2444,7 @@
             </div>
             <div style="min-width:0;flex:1;">
               <div style="font-weight:600;font-size:13.5px;${s.visited ? 'text-decoration:line-through;opacity:0.6;' : ''}">${esc(s.title)}</div>
-              <div style="font-size:12px;color:var(--muted);">${formatSourceLabel(s.source)} · ${esc(s.locationDetail || s.city)}</div>
+              <div style="font-size:12px;color:var(--muted);">${s.source ? formatSourceLabel(s.source) + ' · ' : ''}${esc(s.locationDetail || s.city)}</div>
             </div>
           </div>
         `;
@@ -2602,7 +2602,8 @@
 
     // --- 靈感 List Helpers ---
     function formatSourceLabel(src) {
-      const s = (src || '自己加入').trim();
+      const s = (src || '').trim();
+      if (!s) return '';
       if (s === '自己加入') return '✍️ 自己加入';
       if (s === 'IG' || s.toLowerCase() === 'instagram') return 'From IG';
       if (s === 'Threads') return 'From Threads';
@@ -2613,7 +2614,7 @@
     }
 
     function sourceBadgeClass(src) {
-      const s = (src || '自己加入').trim();
+      const s = (src || '').trim();
       if (s === '自己加入') return 'badge-self';
       if (s === 'IG') return 'badge-ig';
       if (s === 'Threads') return 'badge-threads';
@@ -2633,10 +2634,10 @@
       const cat = document.getElementById('spots-cat-filter').value || 'all';
 
       const filtered = state.spots.filter(s => {
-        const src = s.source || '自己加入';
+        const src = s.source || '';
         if (sourceFilter !== 'all') {
           if (sourceFilter === 'other') {
-            if (['自己加入', 'IG', 'Threads', 'Facebook'].includes(src)) return false;
+            if (!src || ['自己加入', 'IG', 'Threads', 'Facebook'].includes(src)) return false;
           } else if (src !== sourceFilter) return false;
         }
         if (cat !== 'all' && s.category !== cat) return false;
@@ -2674,7 +2675,7 @@
 
           <div class="spot-body">
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-              <span class="badge ${sourceBadgeClass(s.source)}">${esc(formatSourceLabel(s.source))}</span>
+              ${s.source ? `<span class="badge ${sourceBadgeClass(s.source)}">${esc(formatSourceLabel(s.source))}</span>` : ''}
               <span class="badge badge-soft">${esc(s.category || '景點')}</span>
               ${s.season ? `<span class="badge badge-soft">🕒 ${esc(s.season)}</span>` : ''}
             </div>
@@ -3246,8 +3247,8 @@
       document.getElementById('s-loc-detail').value = s ? (s.locationDetail || '') : '';
       document.getElementById('s-cat').value = s ? (s.category || '美食') : '美食';
 
-      const stdSources = ['自己加入', 'IG', 'Threads', 'Facebook', 'YouTube', '朋友推薦'];
-      const curSrc = s ? (s.source || '自己加入') : '自己加入';
+      const stdSources = ['', '自己加入', 'IG', 'Threads', 'Facebook', 'YouTube', '朋友推薦'];
+      const curSrc = s ? (s.source || '') : '';
       if (stdSources.includes(curSrc)) {
         document.getElementById('s-source').value = curSrc;
         document.getElementById('s-source-custom').value = '';
@@ -3263,7 +3264,7 @@
       document.getElementById('spot-img-file').value = '';
       const existingImg = s && s.imageId && imgCache[s.imageId];
       document.getElementById('spot-img-preview').innerHTML = existingImg ? `<img src="${existingImg}" alt="" />` : '📌';
-      document.getElementById('spot-img-status').textContent = existingImg ? '已有附圖（可揀新相覆蓋）' : '未揀相（選填）';
+      document.getElementById('spot-img-status').textContent = '';
       openModal('modal-spot');
     }
 
@@ -3326,7 +3327,7 @@
       }
 
       const srcSel = document.getElementById('s-source').value;
-      const source = srcSel === '其他' ? (document.getElementById('s-source-custom').value.trim() || '其他') : srcSel;
+      const source = srcSel === '其他' ? (document.getElementById('s-source-custom').value.trim() || '') : srcSel;
 
       const payload = {
         destinationId: dest.id,
