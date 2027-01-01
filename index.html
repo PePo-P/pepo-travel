@@ -392,6 +392,9 @@
       font-family: inherit !important;
       background: #EAEFF3 !important;
     }
+    .leaflet-tile-pane {
+      filter: saturate(0.42) contrast(0.94) brightness(1.04) sepia(0.08);
+    }
 
     /* Custom Leaflet Pin */
     .pepo-pin-wrap {
@@ -2186,11 +2189,24 @@
         zoomControl: true
       });
 
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-        attribution: '&copy; OpenStreetMap &copy; CARTO',
-        subdomains: 'abcd',
+      const primaryTiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors',
         maxZoom: 19
       }).addTo(map);
+
+      let tileErrors = 0;
+      let fallbackLoaded = false;
+      primaryTiles.on('tileerror', () => {
+        tileErrors++;
+        if (tileErrors >= 4 && !fallbackLoaded) {
+          fallbackLoaded = true;
+          map.removeLayer(primaryTiles);
+          L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+            attribution: 'Tiles &copy; Esri',
+            maxZoom: 19
+          }).addTo(map);
+        }
+      });
 
       markersLayer = L.layerGroup().addTo(map);
       loadWorldGeoJSON();
