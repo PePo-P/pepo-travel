@@ -983,15 +983,74 @@
     @media (max-width: 820px) {
       .desktop-nav { display: none; }
       .mobile-tabbar { display: block; }
-      .main-wrap { padding: 12px 12px calc(var(--tabbar-h) + 28px + env(safe-area-inset-bottom)); }
-      .stats-strip-2 { gap: 8px; }
-      .stat-card { padding: 11px 12px; }
+      .topbar-inner { padding: 0 12px; gap: 8px; height: 54px; }
+      .brand-mark { width: 30px; height: 30px; border-radius: 8px; }
+      .brand-title { font-size: 15px; }
+      .topbar-actions { gap: 6px; }
+      .sync-pill { padding: 5px 9px; font-size: 11.5px; min-height: 32px; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      #quick-add-btn { padding: 6px 10px; font-size: 12.5px; min-height: 32px; }
+
+      .main-wrap { padding: 10px 12px calc(var(--tabbar-h) + 28px + env(safe-area-inset-bottom)); }
+      .stats-strip-2 { gap: 8px; margin-bottom: 10px; }
+      .stat-card { padding: 10px 12px; }
+      .stat-label { font-size: 11.5px; }
       .stat-val { font-size: 18px; }
-      #travel-map { height: 350px; }
+
+      /* Single-line swipeable toolbars on phone so map & lists stay front and center */
+      .map-toolbar { padding: 8px 10px; flex-direction: column; align-items: stretch; gap: 6px; }
+      .map-toolbar .pill-group {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        padding-bottom: 2px;
+      }
+      .map-toolbar .pill-group::-webkit-scrollbar { display: none; }
+      .chip { flex-shrink: 0; font-size: 12px; padding: 4px 10px; min-height: 30px; }
+
+      #travel-map { height: 320px; }
+      .detail-head { padding: 13px 14px 10px; }
+      .detail-body { padding: 12px 14px 14px; }
+
+      /* Clean swipeable filters & compact toolbar on phone */
+      .list-toolbar { gap: 8px; margin-bottom: 10px; }
+      #view-spots .list-toolbar:first-child .pill-group,
+      #view-footprint .cities-section .list-toolbar .pill-group {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        width: 100%;
+      }
+      #view-spots .list-toolbar:first-child .pill-group::-webkit-scrollbar,
+      #view-footprint .cities-section .list-toolbar .pill-group::-webkit-scrollbar { display: none; }
+
+      .search-input { width: 100%; min-width: 100%; flex: 1 1 100%; font-size: 16px; }
+      .deal-select { flex: 1; font-size: 15px; }
+      .deal-input { font-size: 16px; }
+
+      /* Prevent iOS Safari auto-zoom on form fields & stack 2-col rows cleanly */
+      .form-row-2 { grid-template-columns: 1fr; gap: 10px; }
+      .field input[type="text"],
+      .field input[type="number"],
+      .field input[type="url"],
+      .field select,
+      .field textarea { font-size: 16px; }
+
+      /* Native iOS bottom-sheet modal feel */
+      .modal-backdrop { align-items: flex-end; padding: 0; }
+      .modal-box {
+        border-radius: 22px 22px 0 0;
+        max-width: 100%;
+        max-height: 88dvh;
+        padding: 18px 16px calc(22px + env(safe-area-inset-bottom));
+      }
+
       .toast { bottom: calc(var(--tabbar-h) + 18px + env(safe-area-inset-bottom)); }
       .cards-grid { grid-template-columns: 1fr; }
-      .spot-thumb { width: 76px; height: 76px; }
-      .search-input { min-width: 0; flex: 1; }
+      .spot-row { padding: 12px; gap: 11px; }
+      .spot-thumb { width: 74px; height: 74px; }
+      .thumb-box { width: 68px; height: 68px; }
     }
   </style>
 </head>
