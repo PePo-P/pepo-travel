@@ -758,6 +758,56 @@
       border-color: var(--slate);
       color: var(--slate-dark);
     }
+    .discount-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--card);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 2px 6px 2px 3px;
+      min-height: 36px;
+    }
+    .discount-wrap.on {
+      background: var(--slate-soft);
+      border-color: var(--slate);
+    }
+    .discount-toggle {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 6px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-family: inherit;
+      white-space: nowrap;
+    }
+    .discount-wrap.on .discount-toggle {
+      background: var(--slate);
+      color: #fff;
+    }
+    .discount-pct-input {
+      width: 44px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      border-radius: 6px;
+      padding: 3px 4px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+      text-align: center;
+      font-family: inherit;
+    }
+    .discount-pct-input:focus { outline: none; border-color: var(--slate); background: var(--card); }
+    .chip-del {
+      margin-left: 2px;
+      font-size: 12px;
+      opacity: 0.65;
+      padding: 0 2px;
+    }
+    .chip-del:hover { opacity: 1; }
     .deal-verdict {
       display: flex;
       align-items: center;
@@ -1154,32 +1204,18 @@
     </section>
 
     <!-- =================================================================== -->
-    <!-- TAB 2: 靈感 (NO TOP 4 STATS · CLEAN LIST WITH SOURCE, PHOTO, LOC)   -->
+    <!-- TAB 2: 靈感 (CATEGORY TABS + CUSTOM TABS · CLEAN LIST VIEW)         -->
     <!-- =================================================================== -->
     <section id="view-spots" class="view-panel">
       <div class="spots-list-wrap">
         <div class="list-toolbar">
-          <div class="pill-group">
-            <button class="chip active" data-srcfilter="all" onclick="setSourceFilter('all')">全部來源</button>
-            <button class="chip" data-srcfilter="自己加入" onclick="setSourceFilter('自己加入')">✍️ 自己加入</button>
-            <button class="chip" data-srcfilter="IG" onclick="setSourceFilter('IG')">From IG</button>
-            <button class="chip" data-srcfilter="Threads" onclick="setSourceFilter('Threads')">From Threads</button>
-            <button class="chip" data-srcfilter="Facebook" onclick="setSourceFilter('Facebook')">From FB</button>
-            <button class="chip" data-srcfilter="other" onclick="setSourceFilter('other')">其他</button>
-          </div>
+          <div class="pill-group" id="spots-cat-tabs"></div>
         </div>
 
         <div class="list-toolbar" style="margin-top:-4px;">
           <div class="pill-group" style="flex:1;min-width:220px;">
             <select id="spots-city-filter" class="deal-select" onchange="renderSpots()">
               <option value="all">所有地點</option>
-            </select>
-            <select id="spots-cat-filter" class="deal-select" onchange="renderSpots()">
-              <option value="all">所有分類</option>
-              <option value="美食">🍜 美食 / Cafe</option>
-              <option value="景點">📸 景點</option>
-              <option value="酒店">🏨 酒店 / 溫泉</option>
-              <option value="活動">🎟️ 體驗 / 逛街</option>
             </select>
             <input type="text" id="spots-search" class="search-input" placeholder="搜尋" oninput="renderSpots()" />
           </div>
@@ -1373,12 +1409,7 @@
           </div>
           <div class="field">
             <label>分類</label>
-            <select id="s-cat">
-              <option value="美食">🍜 美食 / Cafe</option>
-              <option value="景點">📸 景點</option>
-              <option value="酒店">🏨 酒店 / 溫泉</option>
-              <option value="活動">🎟️ 體驗 / 逛街</option>
-            </select>
+            <select id="s-cat" onchange="handleSpotCatSelect(this)"></select>
           </div>
         </div>
 
@@ -1575,6 +1606,16 @@
     const GIST_IMG_FILE = 'pepo-travel-images.json';
     const IDB_NAME = 'pepoTravel_imgDB_v1';
     const IDB_STORE = 'images';
+
+    const DEFAULT_CATEGORIES = [
+      { id: '美食', label: '🍜 美食' },
+      { id: 'Cafe', label: '☕ Cafe' },
+      { id: '景點', label: '📸 景點' },
+      { id: '酒店', label: '🏨 酒店' },
+      { id: '溫泉', label: '♨️ 溫泉' },
+      { id: '體驗', label: '🎟️ 體驗' },
+      { id: '逛街', label: '🛍️ 逛街' }
+    ];
 
     const CURRENCIES = [
       { code: 'JPY', label: 'JPY ¥ 日圓', symbol: '¥' },
@@ -1905,10 +1946,18 @@
       if (!Array.isArray(s.destinations)) s.destinations = [];
       if (!Array.isArray(s.spots)) s.spots = [];
       if (!Array.isArray(s.shopping)) s.shopping = [];
+      if (!Array.isArray(s.customCategories)) s.customCategories = [];
       // Non-destructive field normalization
       s.spots.forEach(sp => {
         if (sp.locationDetail === undefined) sp.locationDetail = '';
         if (sp.source === undefined) sp.source = '';
+        if (sp.category === '活動') sp.category = '體驗';
+      });
+      s.shopping.forEach(sh => {
+        if (sh.discountOn === undefined) sh.discountOn = Boolean(sh.taxFree);
+        if (sh.discountPct === undefined || sh.discountPct === null || sh.discountPct === '') {
+          sh.discountPct = 10;
+        }
       });
       if (!s.rates || !s.rates.toHKD) {
         s.rates = { updatedAt: 0, base: 'HKD', toHKD: { ...DEFAULT_RATES } };
@@ -1924,7 +1973,7 @@
     let currentTab = 'footprint';
     let mapFilter = 'all';
     let placeFilter = 'all';
-    let sourceFilter = 'all';
+    let spotCatFilter = 'all';
     let selectedDestId = null;
 
     let editingPlaceId = null;
@@ -2227,15 +2276,17 @@
       const localNum = parseFloat(item.localPrice);
       const hkNum = parseFloat(item.hkPrice);
       if (!localNum || localNum <= 0) return null;
-      const effectiveLocal = item.taxFree ? localNum * 0.9 : localNum;
+      const discPct = Math.max(0, Math.min(99, parseFloat(item.discountPct) || 0));
+      const appliedPct = item.discountOn && discPct > 0 ? discPct : 0;
+      const effectiveLocal = appliedPct > 0 ? localNum * (1 - appliedPct / 100) : localNum;
       const convertedHKD = Math.round(effectiveLocal * rate);
-      if (!hkNum || hkNum <= 0) return { convertedHKD, diff: null, pct: null, verdict: 'info' };
+      if (!hkNum || hkNum <= 0) return { convertedHKD, diff: null, pct: null, verdict: 'info', appliedPct };
       const diff = Math.round(hkNum - convertedHKD);
       const pct = Math.round((diff / hkNum) * 100);
       let verdict = 'same';
       if (pct >= 4) verdict = 'good';
       else if (pct <= -4) verdict = 'bad';
-      return { convertedHKD, diff, pct, verdict };
+      return { convertedHKD, diff, pct, verdict, appliedPct };
     }
 
     // =========================================================================
@@ -2622,30 +2673,93 @@
       return 'badge-terra';
     }
 
-    function setSourceFilter(f) {
-      sourceFilter = f;
-      document.querySelectorAll('[data-srcfilter]').forEach(b => b.classList.toggle('active', b.dataset.srcfilter === f));
+    function getAllCategories() {
+      const custom = (state.customCategories || []).map(name => ({ id: name, label: '🏷️ ' + name, custom: true }));
+      return [...DEFAULT_CATEGORIES, ...custom];
+    }
+
+    function renderSpotCatTabs() {
+      const wrap = document.getElementById('spots-cat-tabs');
+      if (!wrap) return;
+      const cats = getAllCategories();
+      if (spotCatFilter !== 'all' && !cats.some(c => c.id === spotCatFilter)) {
+        spotCatFilter = 'all';
+      }
+      wrap.innerHTML =
+        `<button class="chip ${spotCatFilter === 'all' ? 'active' : ''}" onclick="setSpotCatFilter('all')">全部</button>` +
+        cats.map(c => `
+          <button class="chip ${spotCatFilter === c.id ? 'active' : ''}" onclick="setSpotCatFilter('${escAttr(c.id)}')">
+            ${esc(c.label)}${c.custom ? `<span class="chip-del" title="移除自訂分類" onclick="event.stopPropagation(); deleteCustomCategory('${escAttr(c.id)}')">×</span>` : ''}
+          </button>
+        `).join('') +
+        `<button class="chip" onclick="promptAddCustomCategory()" style="border-style:dashed;">＋ 自訂</button>`;
+    }
+
+    function populateSpotCatSelect(selectedVal = '美食') {
+      const sel = document.getElementById('s-cat');
+      if (!sel) return;
+      const cats = getAllCategories();
+      const extra = selectedVal && !cats.some(c => c.id === selectedVal)
+        ? [{ id: selectedVal, label: '🏷️ ' + selectedVal }] : [];
+      sel.innerHTML = [...cats, ...extra].map(c =>
+        `<option value="${escAttr(c.id)}">${esc(c.label)}</option>`
+      ).join('') + `<option value="__add_custom__">＋ 新增自訂分類…</option>`;
+      sel.value = selectedVal || '美食';
+    }
+
+    function handleSpotCatSelect(sel) {
+      if (sel.value === '__add_custom__') {
+        const added = promptAddCustomCategory(true);
+        populateSpotCatSelect(added || '美食');
+      }
+    }
+
+    function promptAddCustomCategory(fromSelect = false) {
+      const raw = prompt('輸入新分類名稱（例如：酒吧、買手信、行山）：');
+      const name = (raw || '').trim();
+      if (!name) return '';
+      const exists = getAllCategories().some(c => c.id.toLowerCase() === name.toLowerCase());
+      if (!exists) {
+        if (!Array.isArray(state.customCategories)) state.customCategories = [];
+        state.customCategories.push(name);
+        saveLocalState(true);
+      }
+      renderSpotCatTabs();
+      if (!fromSelect) {
+        spotCatFilter = name;
+        renderSpots();
+      }
+      showToast('已新增分類：' + name);
+      return name;
+    }
+
+    function deleteCustomCategory(name) {
+      if (!confirm(`移除自訂分類「${name}」？（已儲存嘅靈感項目會保留）`)) return;
+      state.customCategories = (state.customCategories || []).filter(c => c !== name);
+      if (spotCatFilter === name) spotCatFilter = 'all';
+      saveLocalState(true);
+      renderSpots();
+      showToast('已移除分類：' + name);
+    }
+
+    function setSpotCatFilter(f) {
+      spotCatFilter = f;
       renderSpots();
     }
 
     function renderSpots() {
+      renderSpotCatTabs();
       const q = (document.getElementById('spots-search').value || '').trim().toLowerCase();
       const cityId = document.getElementById('spots-city-filter').value || 'all';
-      const cat = document.getElementById('spots-cat-filter').value || 'all';
 
       const filtered = state.spots.filter(s => {
         const src = s.source || '';
-        if (sourceFilter !== 'all') {
-          if (sourceFilter === 'other') {
-            if (!src || ['自己加入', 'IG', 'Threads', 'Facebook'].includes(src)) return false;
-          } else if (src !== sourceFilter) return false;
-        }
-        if (cat !== 'all' && s.category !== cat) return false;
+        if (spotCatFilter !== 'all' && s.category !== spotCatFilter) return false;
         if (cityId !== 'all') {
           if (cityId === 'general' && s.destinationId) return false;
           if (cityId !== 'general' && s.destinationId !== cityId) return false;
         }
-        if (q && !(s.title + s.city + s.country + (s.locationDetail || '') + (s.note || '') + src).toLowerCase().includes(q)) return false;
+        if (q && !(s.title + s.city + s.country + (s.locationDetail || '') + (s.note || '') + src + (s.category || '')).toLowerCase().includes(q)) return false;
         return true;
       });
 
@@ -2744,7 +2858,7 @@
 
       let verdictHtml = `<span style="color:var(--muted);">輸入當地價錢，即計抵唔抵買</span>`;
       if (deal) {
-        const hkStr = `約 <strong>HK$${deal.convertedHKD.toLocaleString()}</strong>${sh.taxFree ? ' (已計9折退稅)' : ''}`;
+        const hkStr = `約 <strong>HK$${deal.convertedHKD.toLocaleString()}</strong>${deal.appliedPct > 0 ? ` (已計 -${deal.appliedPct}% 折扣)` : ''}`;
         if (deal.verdict === 'good') {
           verdictHtml = `<span>${hkStr}</span><span class="badge badge-good">平香港 $${deal.diff.toLocaleString()} (-${deal.pct}%) · 抵買！</span>`;
         } else if (deal.verdict === 'bad') {
@@ -2755,6 +2869,7 @@
           verdictHtml = `<span>${hkStr}</span><span class="badge badge-soft">未設香港價</span>`;
         }
       }
+      const discVal = sh.discountPct !== undefined && sh.discountPct !== '' ? sh.discountPct : 10;
 
       return `
         <article class="card ${isBought ? 'dimmed' : ''}">
@@ -2779,7 +2894,11 @@
             <div class="deal-row">
               <select class="deal-select" aria-label="貨幣" onchange="updateShopLiveCalc('${sh.id}', 'currency', this.value)">${currOpts}</select>
               <input type="number" step="any" class="deal-input tabular" placeholder="輸入當地價錢…" value="${sh.localPrice || ''}" oninput="updateShopLiveCalc('${sh.id}', 'localPrice', this.value)" />
-              <button type="button" class="tax-toggle ${sh.taxFree ? 'on' : ''}" onclick="toggleShopTaxFree('${sh.id}')" title="扣除約 10% 退稅">退稅 -10%</button>
+              <div class="discount-wrap ${sh.discountOn ? 'on' : ''}" id="disc-wrap-${sh.id}">
+                <button type="button" class="discount-toggle" onclick="toggleShopDiscount('${sh.id}')" title="點擊套用或取消折扣">${sh.discountOn ? '折扣 ✓' : '折扣'}</button>
+                <input type="number" min="0" max="99" step="any" class="discount-pct-input tabular" aria-label="折扣百分比" value="${discVal}" oninput="updateShopLiveCalc('${sh.id}', 'discountPct', this.value)" />
+                <span style="font-size:12px;color:var(--muted);font-weight:600;">%</span>
+              </div>
             </div>
             <div class="deal-verdict tabular" id="verdict-${sh.id}">${verdictHtml}</div>
           </div>
@@ -2802,7 +2921,7 @@
     function updateShopLiveCalc(id, field, value) {
       const sh = state.shopping.find(x => x.id === id);
       if (!sh) return;
-      if (field === 'localPrice') sh.localPrice = value === '' ? '' : parseFloat(value);
+      if (field === 'localPrice' || field === 'discountPct') sh[field] = value === '' ? '' : parseFloat(value);
       else sh[field] = value;
       sh.updatedAt = new Date().toISOString();
       saveLocalState(true);
@@ -2813,7 +2932,7 @@
         if (!deal) {
           el.innerHTML = `<span style="color:var(--muted);">輸入當地價錢，即計抵唔抵買</span>`;
         } else {
-          const hkStr = `約 <strong>HK$${deal.convertedHKD.toLocaleString()}</strong>${sh.taxFree ? ' (已計9折退稅)' : ''}`;
+          const hkStr = `約 <strong>HK$${deal.convertedHKD.toLocaleString()}</strong>${deal.appliedPct > 0 ? ` (已計 -${deal.appliedPct}% 折扣)` : ''}`;
           if (deal.verdict === 'good') el.innerHTML = `<span>${hkStr}</span><span class="badge badge-good">平香港 $${deal.diff.toLocaleString()} (-${deal.pct}%) · 抵買！</span>`;
           else if (deal.verdict === 'bad') el.innerHTML = `<span>${hkStr}</span><span class="badge badge-bad">貴香港 $${Math.abs(deal.diff).toLocaleString()} (+${Math.abs(deal.pct)}%)</span>`;
           else if (deal.verdict === 'same') el.innerHTML = `<span>${hkStr}</span><span class="badge badge-soft">同香港差唔多</span>`;
@@ -2823,10 +2942,10 @@
       renderInspector();
     }
 
-    function toggleShopTaxFree(id) {
+    function toggleShopDiscount(id) {
       const sh = state.shopping.find(x => x.id === id);
       if (!sh) return;
-      sh.taxFree = !sh.taxFree;
+      sh.discountOn = !sh.discountOn;
       sh.updatedAt = new Date().toISOString();
       saveLocalState(true);
       renderShopping();
@@ -3245,7 +3364,7 @@
       document.getElementById('s-city-input').value = s ? (s.city || '') : (defDest ? defDest.city : '');
       document.getElementById('s-country-input').value = s ? (s.country || '') : (defDest ? defDest.country : '');
       document.getElementById('s-loc-detail').value = s ? (s.locationDetail || '') : '';
-      document.getElementById('s-cat').value = s ? (s.category || '美食') : '美食';
+      populateSpotCatSelect(s ? (s.category || '美食') : (spotCatFilter !== 'all' ? spotCatFilter : '美食'));
 
       const stdSources = ['', '自己加入', 'IG', 'Threads', 'Facebook', 'YouTube', '朋友推薦'];
       const curSrc = s ? (s.source || '') : '';
@@ -3485,7 +3604,7 @@
         const idx = state.shopping.findIndex(x => x.id === editingShopId);
         if (idx >= 0) state.shopping[idx] = { ...state.shopping[idx], ...payload };
       } else {
-        state.shopping.unshift({ id: 'shop_' + Date.now(), status: 'want', taxFree: false, ...payload, createdAt: now });
+        state.shopping.unshift({ id: 'shop_' + Date.now(), status: 'want', discountOn: false, discountPct: 10, ...payload, createdAt: now });
       }
 
       state.isDemo = false;
@@ -3593,12 +3712,12 @@
         ]));
       } else {
         filename = 'shopping-list.csv';
-        rows.push(['ID','地區','牌子','產品名稱','香港參考價HKD','當地貨幣','當地價','已計退稅','折算HKD','狀態','圖片檔名','備註']);
+        rows.push(['ID','地區','牌子','產品名稱','香港參考價HKD','當地貨幣','當地價','折扣','折算HKD','狀態','圖片檔名','備註']);
         state.shopping.forEach(sh => {
           const deal = calcDeal(sh);
           rows.push([
             sh.id, sh.city, sh.brand, sh.productName, sh.hkPrice || '', sh.currency || '',
-            sh.localPrice || '', sh.taxFree ? '是' : '否', deal ? deal.convertedHKD : '',
+            sh.localPrice || '', deal && deal.appliedPct > 0 ? ('-' + deal.appliedPct + '%') : '無', deal ? deal.convertedHKD : '',
             sh.status === 'bought' ? '已買' : '想買', sh.imageId ? ('images/' + sh.imageId + '.jpg') : '', sh.note || ''
           ]);
         });
