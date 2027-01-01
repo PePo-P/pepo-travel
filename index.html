@@ -1147,7 +1147,7 @@
             <button class="chip" data-pfilter="visited" onclick="setPlaceFilter('visited')"><span class="dot-sm" style="background:var(--sage)"></span>已去過</button>
             <button class="chip" data-pfilter="wishlist" onclick="setPlaceFilter('wishlist')"><span class="dot-sm" style="background:var(--terra)"></span>想去</button>
           </div>
-          <input type="text" id="places-search" class="search-input" placeholder="搜尋國家、城市或心得…" oninput="renderPlaces()" />
+          <input type="text" id="places-search" class="search-input" placeholder="搜尋" oninput="renderPlaces()" />
         </div>
         <div id="places-grid" class="cards-grid"></div>
       </div>
@@ -1181,7 +1181,7 @@
               <option value="酒店">🏨 酒店 / 溫泉</option>
               <option value="活動">🎟️ 體驗 / 逛街</option>
             </select>
-            <input type="text" id="spots-search" class="search-input" placeholder="搜尋地方、來源、地點或筆記…" oninput="renderSpots()" />
+            <input type="text" id="spots-search" class="search-input" placeholder="搜尋" oninput="renderSpots()" />
           </div>
         </div>
 
@@ -1203,7 +1203,7 @@
           <select id="shop-city-filter" class="deal-select" onchange="renderShopping()">
             <option value="all">所有地區</option>
           </select>
-          <input type="text" id="shop-search" class="search-input" placeholder="搜尋牌子、產品名、備註…" oninput="renderShopping()" />
+          <input type="text" id="shop-search" class="search-input" placeholder="搜尋" oninput="renderShopping()" />
         </div>
         <div class="pill-group">
           <span class="badge badge-soft" id="rate-info-badge">匯率載入中</span>
@@ -2635,7 +2635,7 @@
 
       const listEl = document.getElementById('spots-list');
       listEl.innerHTML = active.length ? active.map(renderSpotRow).join('') :
-        `<div class="empty-box">暫無符合條件嘅想去靈感。<br>按右上角「＋ 新增靈感」，或者見到 IG / Threads / FB 正地方直接 Cap 圖比我加入！</div>`;
+        `<div class="empty-box">暫無符合條件嘅想去靈感。<br>按右上角「＋ 新增靈感」加入。</div>`;
 
       const acc = document.getElementById('spots-done-acc');
       document.getElementById('spots-done-count').textContent = done.length;
@@ -2704,7 +2704,7 @@
 
       const grid = document.getElementById('shopping-grid');
       grid.innerHTML = active.length ? active.map(renderShopCard).join('') :
-        `<div class="empty-box" style="grid-column:1/-1;">暫時未有想買項目。<br>按右上角「＋ 新增想買」，或者直接 Cap 圖比我幫你抽牌子同香港價！</div>`;
+        `<div class="empty-box" style="grid-column:1/-1;">暫時未有想買項目。<br>按右上角「＋ 新增想買」加入。</div>`;
 
       const acc = document.getElementById('shop-done-acc');
       document.getElementById('shop-done-count').textContent = done.length;
